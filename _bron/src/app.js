@@ -851,7 +851,7 @@ document.querySelectorAll('.pbtns button').forEach(b=>b.onclick=()=>{
 $('pingClear').onclick=()=>{ST.pings={};savePings();G.started=null;show(false);pingInfo()};
 setTimeout(()=>{try{pingInfo()}catch(e){}},0);
 function hl(i){document.querySelectorAll('#course .leg').forEach(p=>p.style.opacity=i<0?'':(+p.dataset.i===i?1:.25));document.querySelectorAll('#legs tr,#lpBody tr').forEach(r=>r.classList.toggle('hl',+r.dataset.i===i))}
-// ---------- PDF A3 ----------
+// ---------- PDF: 2x A4 (v67: pagina 1 kaart liggend, pagina 2 rakken staand) ----------
 let CUR=null,CUR_SPI=null;
 function loadScript(src){return new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`)){res();return}const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('script'));document.head.appendChild(s)})}
 let DL=null,DLtried=false;
@@ -898,14 +898,20 @@ async function makePdf(){
   if(!CUR)return;if(!DL)await getDL();if(!DL)return;const btn=$('pdfBtn');btn.disabled=true;$('pdfMsg').textContent='PDF wordt gemaakt…';
   try{
     if(!window.jspdf){$('pdfMsg').textContent='PDF-module laden…';await loadScript(STANDALONE&&window.__JSPDF__?window.__JSPDF__:'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');$('pdfMsg').textContent='PDF wordt gemaakt…'}
-    const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a3'});
+    const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
     const {legs,c,S,total}=CUR;
-    const M=10,PW=420,PH=297,TW=128,MX=M,MY=26,MW=PW-2*M-TW-6,MH=PH-MY-M;
-    // header
-    doc.setFont('helvetica','bold');doc.setFontSize(20);doc.setTextColor(29,42,51);
-    doc.text(`Grevelingen Wintercup 2026–2027 · Baan ${ST.baan}`,M,M+7);
-    doc.setFont('helvetica','normal');doc.setFontSize(11);doc.setTextColor(93,107,115);
-    doc.text(`${c.title} · boekje ${c.dist} · langs de lijn ${total.toFixed(1)} nm · ware wind ${ST.twd}° (${wname(ST.twd)}) ${ST.tws} kn · startgebied ${ST.area} · zeiltijd ${fmtT(legs.reduce((a,l)=>a+legTime(l),0))} (polar ${ST.eff}%)`,M,M+13.5);
+    const M=10;let PW=297,PH=210;const MX=M,MY=24,MW=PW-2*M,MH=PH-MY-M;
+    const made=`Gemaakt ${new Date().toLocaleDateString('nl-NL')}`;
+    const header=(page)=>{
+      doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(29,42,51);
+      doc.text(`Grevelingen Wintercup 2026–2027 · Baan ${ST.baan}`,M,M+6);
+      doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(93,107,115);doc.text(page,PW-M,M+6,{align:'right'});
+      doc.setFontSize(8.5);
+      const sub=`${c.title} · boekje ${c.dist} · langs de lijn ${total.toFixed(1)} nm · ware wind ${ST.twd}° (${wname(ST.twd)}) ${ST.tws} kn · startgebied ${ST.area} · zeiltijd ${fmtT(legs.reduce((a,l)=>a+legTime(l),0))} (polar ${ST.eff}%)`;
+      doc.text(doc.splitTextToSize(sub,PW-2*M),M,M+11.5);
+      doc.setFontSize(7.2);doc.text(made,PW-M,PH-4,{align:'right'})};
+    // ---- pagina 1: kaart (A4 liggend)
+    header('Blad 1/2 · baan');
     // map
     const W=Math.round(MW*10),H=Math.round(MH*10);
     const box={x:curBox.x,y:curBox.y,w:Math.max(curBox.w,0.5),h:Math.max(curBox.h,0.5)};
@@ -917,10 +923,11 @@ async function makePdf(){
     doc.setDrawColor(29,42,51);doc.setLineWidth(0.6);doc.line(MX+7,MY+MH-7,MX+7+sbmm,MY+MH-7);doc.line(MX+7,MY+MH-8.5,MX+7,MY+MH-5.5);doc.line(MX+7+sbmm,MY+MH-8.5,MX+7+sbmm,MY+MH-5.5);
     doc.setFontSize(9);doc.setTextColor(29,42,51);doc.text(`${sb} nm`,MX+9+sbmm,MY+MH-6);
     doc.setFillColor(255,255,255);doc.circle(MX+MW-10,MY+12,7,'F');doc.setFillColor(29,42,51);doc.triangle(MX+MW-10,MY+6,MX+MW-13,MY+15,MX+MW-7,MY+15,'F');doc.setFontSize(10);doc.setFont('helvetica','bold');doc.text('N',MX+MW-11.3,MY+18.6);
-    // table
-    const TX=PW-M-TW;let y=MY+2;
-    doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(29,42,51);doc.text('Rakken',TX,y);y+=5;
-    const cols=[{t:'#',x:0,w:7,r:1},{t:'Naar',x:9,w:30},{t:'Rond.',x:40,w:10},{t:'TWA',x:50,w:10,r:1},{t:'Koerstype',x:63,w:25},{t:'Koers',x:88,w:11,r:1},{t:'nm',x:100,w:10,r:1},{t:'Tijd',x:112,w:16,r:1}];
+    // ---- pagina 2: rakken (A4 staand)
+    doc.addPage('a4','portrait');PW=210;PH=297;header('Blad 2/2 · rakken');
+    const TW=PW-2*M,TX=M,K=TW/128;let y=M+24;
+    doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(29,42,51);doc.text('Rakken',TX,y);y+=6;
+    const cols=[{t:'#',x:0,w:7,r:1},{t:'Naar',x:9,w:30},{t:'Rond.',x:40,w:10},{t:'TWA',x:50,w:10,r:1},{t:'Koerstype',x:63,w:25},{t:'Koers',x:88,w:11,r:1},{t:'nm',x:100,w:10,r:1},{t:'Tijd',x:112,w:16,r:1}].map(cl=>({...cl,x:cl.x*K,w:cl.w*K}));
     doc.setFontSize(8);doc.setTextColor(93,107,115);
     cols.forEach(cl=>doc.text(cl.t.toUpperCase(),TX+cl.x+(cl.r?cl.w:0),y,{align:cl.r?'right':'left'}));
     y+=2;doc.setDrawColor(200,200,200);doc.setLineWidth(0.2);doc.line(TX,y,TX+TW,y);y+=4.6;
@@ -933,7 +940,7 @@ async function makePdf(){
       const name=i===0?'Gate (kruisrak)':l.t+(pass?' (vaarwaterboei)':'');
       const one=l.s.length===1;
       doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(29,42,51);cell(cols[0],i+1);
-      doc.setFont('helvetica','normal');cell(cols[1],doc.splitTextToSize(name,36)[0]);
+      doc.setFont('helvetica','normal');cell(cols[1],doc.splitTextToSize(name,cols[1].w+5)[0]);
       if(sd){if(sd==='SB')doc.setTextColor(31,138,59);else doc.setTextColor(200,35,44);doc.setFont('helvetica','bold');cell(cols[2],pass?'pass. '+sd:sd);doc.setFont('helvetica','normal');doc.setTextColor(29,42,51)}
       else{doc.setFontSize(7.5);doc.setTextColor(93,107,115);cell(cols[2],i===0?'gate':'finish');doc.setFontSize(9.5);doc.setTextColor(29,42,51)}
       {const st=one?{mw:l.s[0].mw,tw:l.s[0].tw,span:0}:legStats(l);const t=twaOf(st.tw);doc.setFont('courier','normal');cell(cols[3],Math.round(t.a)+'°');doc.setFont('helvetica','normal');pdfBoat(doc,TX+cols[4].x+2,y-1.2,st.tw);fitPos(pos(t.a),TX+cols[4].x+4.8,y,cols[4].w-5.2,8.5);doc.setFontSize(9.5);doc.setFont('courier','normal');cell(cols[5],pad3(st.mw));if(!one&&st.span>4){doc.setFontSize(6.5);doc.setTextColor(93,107,115);doc.text(crsRange(st),TX+cols[5].x+cols[5].w,y+2.6,{align:'right'});doc.setTextColor(29,42,51);doc.setFontSize(9.5)}}
@@ -955,9 +962,8 @@ async function makePdf(){
       'Diepte: RWS bodemhoogte 20 m (t/m 2024), meerpeil NAP -0,30 m. Betonning: RWS vaarwegmarkeringen drijvend. Luchtfoto: Beeldmateriaal Nederland / PDOK. Finish schematisch volgens het boekje.',
       'Hulpmiddel bij de voorbereiding; geen vervanging van de officiële kaart, de wedstrijdbepalingen of de dieptemeter aan boord.'];
     notes.forEach(n=>{const lines=doc.splitTextToSize(n,TW);if(y+lines.length*3.2<PH-M){doc.text(lines,TX,y);y+=lines.length*3.2+1.2}});
-    doc.text(`Gemaakt ${new Date().toLocaleDateString('nl-NL')}`,PW-M,PH-4,{align:'right'});
     const blob=doc.output('blob');
-    await DL.save({filename:`Wintercup_baan_${ST.baan}_TWD${String(ST.twd).padStart(3,'0')}_A3.pdf`,data:blob});
+    await DL.save({filename:`Wintercup_baan_${ST.baan}_TWD${String(ST.twd).padStart(3,'0')}_2xA4.pdf`,data:blob});
     $('pdfMsg').textContent='PDF klaar.';
   }catch(e){const code=e&&e.code;$('pdfMsg').textContent=code==='declined'?'Opslaan geannuleerd.':code==='rate_limited'?'Er staat al een opslagvraag open.':('PDF maken lukte niet'+(code?` (${code})`:'')+'.')}
   finally{btn.disabled=false}
