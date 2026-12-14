@@ -225,8 +225,7 @@ $('spiIn').value=ST.spiMin;$('spiRange').value=ST.spiMin;{const L=document.getEl
 const keys=Object.keys(D.courses).map(Number).sort((a,b)=>a-b);
 function fits(n){return fitsWind(D.courses[n].title,ST.twd)}
 ['A','B','C','D'].forEach(a=>{const b=document.createElement('button');b.textContent=a;b.id='ar'+a;b.onclick=()=>{ST.area=a;show(false)};$('areaSel').appendChild(b)});
-$('allCourses').onchange=e=>{ST.allC=e.target.checked;show(false)};
-for(const n of keys){const b=document.createElement('button');b.textContent=n;b.id='c'+n;b.onclick=()=>{if(b.classList.contains('off')&&!ST.allC)return;ST.baan=n;show(true)};$('chips').appendChild(b)}
+for(const n of keys){const b=document.createElement('button');b.textContent=n;b.id='c'+n;b.onclick=()=>{ST.baan=n;show(true)};$('chips').appendChild(b)}
 
 function sideCls(s){return s==='SB'?'sb':s==='BB'?'bb':''}
 function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
@@ -387,7 +386,7 @@ function show(fit){
   ['A','B','C','D'].forEach(a=>{const b=$('ar'+a);b.disabled=!c.pair.includes(a);b.setAttribute('aria-pressed',a===ST.area?'true':'false')});
   document.querySelectorAll('#areas g').forEach(g=>g.style.display=g.dataset.a===ST.area?'':'none');
   {const inc=new Set(c.marks.map(m=>m.b).filter(Boolean));document.querySelectorAll('#buoys g').forEach(g=>g.classList.toggle('inc',inc.has(g.dataset.n)))}
-  let nf=0;document.querySelectorAll('#chips button').forEach(b=>{const n=+b.id.slice(1);const ok=fits(n);if(ok)nf++;b.classList.toggle('off',!ok);b.disabled=!ok&&!ST.allC&&n!==ST.baan;b.title=ok?'':'Volgens het boekje niet bedoeld voor deze windrichting'});
+  let nf=0;document.querySelectorAll('#chips button').forEach(b=>{const n=+b.id.slice(1);const ok=fits(n);if(ok)nf++;b.classList.toggle('off',!ok);b.title=ok?'':'Volgens het boekje niet bedoeld voor deze windrichting (wel te kiezen)'});
   $('filtHint').textContent=`${nf} banen passen bij wind uit ${wname(ST.twd)} (${ST.twd}°) volgens het boekje.`;
   document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',b.id==='c'+ST.baan?'true':'false'));
   document.querySelectorAll('#wind button').forEach(b=>b.setAttribute('aria-pressed',Math.round(+b.dataset.w)===ST.twd?'true':'false'));
@@ -1122,7 +1121,6 @@ function renderFleet(){
 $('dlAdd').onclick=()=>{const n=$('dlNewName').value.trim(),f=+$('dlNewF').value;if(!n||!(f>0.7&&f<1.3)){$('dlNewF').focus();return}FLEET.push({gc:'',zn:'',boat:n,type:$('dlNewType').value.trim(),f,src:'handmatig',on:true});$('dlNewName').value=$('dlNewType').value=$('dlNewF').value='';saveFleet();renderFleet()};
 $('dlReset').onclick=()=>{FLEET=FLEET0.map(x=>Object.assign({on:true},x));$('dlMy').value=DM0;saveFleet();renderFleet()};
 
-if(!fits(ST.baan)&&!ST.allC){const k=keys.find(n=>fits(n)&&D.courses[n].pair.includes(ST.area));if(k)ST.baan=k}
 fitTo(ALL,0);show(true);
 initUitslagen({store});initMededelingen({store});
 var WF;try{WF=initWxField({store,svg,llXY,xyLL,getK:()=>K,getDay:()=>($('wxDay')&&$('wxDay').value)||'',

@@ -13,7 +13,6 @@ export const SCHEMA = {
   spiLead: { def: 5, key: 'wc_spilead', fix: v => { v = Math.round(+v); return v >= 1 && v <= 15 ? v : undefined; } },
   baan:    { def: 51, key: 'wc_baan', fix: v => (+v > 0 ? +v : undefined) },
   area:    { def: 'B', key: 'wc_area', fix: v => (v && 'ABCD'.includes(v) && v.length === 1 ? v : undefined) },
-  allC:    { def: false },
   mapStyle:{ def: 'chart', key: 'wc_style2', fix: v => (['chart','dim','photo','night'].includes(v) ? v : undefined) },
   tab:     { def: 'Kaart', key: 'wc_tab', fix: v => (['Kaart','Race','Boot','Wind','Baan','Med','Boekje','Analyse','Deeln','Uitslag','Regels','Uitleg'].includes(v) ? v : undefined) },
   voice:   { def: true, key: 'wc_voice', fix: v => !!v, ser: v => (v ? '1' : '0'), de: s => s !== '0' },
