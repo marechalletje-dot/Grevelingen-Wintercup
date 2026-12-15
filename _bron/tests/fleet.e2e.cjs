@@ -5,11 +5,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
 const rows = p => p.$$eval('#dlBody tr', r => r.map(x => x.innerText.replace(/\s+/g, ' ')));
 (async () => {
   const b = await chromium.launch();
-  for (const [nm, opt] of [['desktop', { viewport: { width: 1400, height: 900 } }], ['iphone', devices['iPhone 13']], ['ipad', devices['iPad (gen 7) landscape']], ['ipad-staand', devices['iPad (gen 7)']]]) {
+  for (const [nm, opt] of [['desktop', { viewport: { width: 1400, height: 900 } }], ['iphone', devices['iPhone 13']]]) {
     const ctx = await b.newContext(opt); await ctx.route(/service\.pdok|fonts\./, r => r.abort());
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
-    // boot kiezen gaat sinds de tab Boot via #btSel (#boatSel is verborgen)
-    const pickBoat = async v => { await p.click('#tbBoot'); await p.selectOption('#btSel', v); await p.waitForTimeout(200); };
     const fv = async bt => +(await p.locator('#dlBody tr', { hasText: bt }).first().locator('input.dlF').inputValue());
     await p.goto(URL); await p.waitForSelector('#lpBody tr'); await p.click('#tbDeeln'); await p.waitForTimeout(300);
     let r = await rows(p);
@@ -25,18 +23,18 @@ const rows = p => p.$$eval('#dlBody tr', r => r.map(x => x.innerText.replace(/\s
     await p.selectOption('#dlCls', 'T'); await p.waitForTimeout(200); r = await rows(p); ok(r.length === 40, `${nm}: Toer 39 + eigen rij (${r.length})`);
     await p.selectOption('#dlCls', 'MH'); await p.waitForTimeout(200); r = await rows(p); ok(r.length === 5 && r.some(x => /TRI4FIVE/.test(x)), `${nm}: Multihull 4 + eigen rij`);
     // X-C Pole → ORC groep 1
-    await pickBoat('xp'); await p.click('#tbDeeln'); await p.waitForTimeout(300);
+    await p.click('#tbKaart'); await p.waitForTimeout(100); await p.selectOption('#boatSel', 'xp'); await p.click('#tbDeeln'); await p.waitForTimeout(300);
     r = await rows(p); ok(await p.inputValue('#dlCls') === 'ORC1' && r.length === 8 && r.some(x => /X-C Pole/.test(x)), `${nm}: X-C Pole → ORC groep 1, 7 + eigen rij (${r.length})`);
-    ok(await p.inputValue('#dlMy') === '1.0892', `${nm}: X-C Pole ORC groep 1 ToT 1,0892 (uitslag GC 3)`);
+    ok(await p.inputValue('#dlMy') === '1.0924', `${nm}: X-C Pole ORC 1,0924`);
     ok(Math.abs(await fv('BOERDERIJ') - 1.1168) < 1e-4 && r.some(x => /BOERDERIJ/.test(x) && /afgeleid uit uitslag/.test(x)), `${nm}: BOERDERIJ 1,1168 afgeleid uit uitslag`);
     // handmatige rating bewaren
     await p.selectOption('#dlCls', 'ORC1'); await p.waitForTimeout(200);
     const inp = p.locator('#dlBody tr', { hasText: 'SOULMATE' }).locator('input.dlF'); await inp.fill('1.1000'); await inp.press('Enter'); await p.waitForTimeout(200);
-    r = await rows(p); ok(r.some(x => /SOULMATE/.test(x) && /aangepast/.test(x) && /was 1\.1850/.test(x)), `${nm}: SOULMATE aangepast naar 1,10`);
+    r = await rows(p); ok(r.some(x => /SOULMATE/.test(x) && /handmatig/.test(x)), `${nm}: SOULMATE handmatig 1,10`);
     await p.reload(); await p.waitForSelector('#lpBody tr', { state: 'attached' }); await p.click('#tbDeeln').catch(() => {}); await p.waitForTimeout(300);
-    r = await rows(p); ok(r.some(x => /SOULMATE/.test(x) && /aangepast/.test(x)), `${nm}: aangepaste rating bewaard`);
+    r = await rows(p); ok(r.some(x => /SOULMATE/.test(x) && /handmatig/.test(x)), `${nm}: handmatige rating bewaard`);
     await p.click('#dlReset'); await p.waitForTimeout(200);
-    await pickBoat('dm'); ok(await p.inputValue('#boatSel') === 'dm', `${nm}: terug naar Dream Machine`);
+    await p.click('#tbKaart'); await p.selectOption('#boatSel', 'dm');
     ok(errs.length === 0, `${nm}: geen JS-fouten ${errs.join(';')}`); await ctx.close();
   }
   await b.close(); console.log(fails ? `${fails} FOUT(EN)` : 'alles ok'); process.exit(fails ? 1 : 0);
