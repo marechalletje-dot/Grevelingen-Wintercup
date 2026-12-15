@@ -1,4 +1,4 @@
-// v68: iPad en aanraakschermen. Gebruik: node tests/ipad.e2e.cjs http://localhost:8767/
+// v70: iPad en aanraakschermen. Gebruik: node tests/ipad.e2e.cjs http://localhost:8767/
 // Controleert per toestel: geen horizontale overloop (pagina niet breder dan het scherm), kaart zichtbaar en binnen beeld,
 // zoomknoppen ≥ 44 px, tabbalk scrollt en houdt de actieve tab in beeld, invoervelden ≥ 16 px (geen inzoomen in iOS).
 const { chromium, devices } = require('playwright');

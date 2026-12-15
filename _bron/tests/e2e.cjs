@@ -1,10 +1,10 @@
 // End-to-end test van de gebouwde app (dist/github via http). Gebruik: node tests/e2e.cjs http://localhost:8767/
-const { chromium, devices } = require('playwright');
+const { chromium, devices } = require('playwright'); const fs = require('fs');
 const URL = process.argv[2] || 'http://localhost:8767/';
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 (async () => {
   const b = await chromium.launch();
-  for (const [nm, opt] of [['desktop', { viewport: { width: 1400, height: 900 } }], ['iphone', devices['iPhone 13']]]) {
+  for (const [nm, opt] of [['desktop', { viewport: { width: 1400, height: 900 } }], ['iphone', devices['iPhone 13']], ['ipad', devices['iPad (gen 7) landscape']], ['ipad-staand', devices['iPad (gen 7)']]]) {
     const ctx = await b.newContext({ ...opt, acceptDownloads: true, geolocation: { latitude: 51.7634, longitude: 3.876, accuracy: 5 }, permissions: ['geolocation'] });
     await ctx.route(/service\.pdok|fonts\./, r => r.abort());
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
@@ -19,10 +19,15 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     ok(await p.inputValue('#twdIn') === '250', `${nm}: windrichting bewaard na herladen`);
     ok(await p.evaluate(() => window.__store.state.twd) === 250, `${nm}: store kent de waarde`);
     await p.evaluate(() => { const t = document.getElementById('twdIn'); t.value = 270; t.dispatchEvent(new Event('change')); });
-    if (nm === 'desktop') {
-      const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 30000 }), p.click('#pdfBtn')]); ok(/\.pdf$/.test(dl.suggestedFilename()), 'PDF gemaakt');
-      const [dg] = await Promise.all([p.waitForEvent('download'), p.click('#gpxBtn')]); ok(/\.gpx$/.test(dg.suggestedFilename()), 'GPX gemaakt');
-    }
+    // export staat sinds v66 in de tab Baan; PDF = 2× A4 (v67). Op alle schermen testen (ook iPad).
+    await p.click('#tbBaan'); await p.waitForSelector('#pdfBtn', { state: 'visible' });
+    const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 30000 }), p.click('#pdfBtn')]);
+    const pdf = fs.readFileSync(await dl.path(), 'latin1'); const nPag = (pdf.match(/\/Type\s*\/Page[^s]/g) || []).length;
+    ok(/\.pdf$/.test(dl.suggestedFilename()) && pdf.startsWith('%PDF') && nPag === 2, `${nm}: PDF gemaakt, ${nPag} pagina's (${dl.suggestedFilename()})`);
+    ok(req.some(u => u.includes('jspdf')), `${nm}: PDF-module pas bij export geladen`);
+    await p.waitForFunction(() => !document.getElementById('pdfBtn').disabled);
+    const [dg] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), p.click('#gpxBtn')]);
+    ok(/\.gpx$/.test(dg.suggestedFilename()) && fs.readFileSync(await dg.path(), 'utf8').includes('<gpx'), `${nm}: GPX gemaakt`);
     // racemodus
     await p.click('#tbRace'); await p.waitForTimeout(400);
     ok(await p.evaluate(() => document.body.classList.contains('race')), `${nm}: racemodus actief`);

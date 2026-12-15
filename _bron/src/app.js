@@ -187,7 +187,7 @@ const end=e=>{ptrs.delete(e.pointerId);if(!ptrs.size){drag=null;svg.classList.re
   if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5){const ln=down.t&&down.t.closest&&down.t.closest('.legno');if(ln){setLeg(+ln.dataset.li)}else clickAt(e)}
   else if(down&&G.on&&G.follow){G.follow=false;$('gFollow').setAttribute('aria-pressed','false')}down=null};
 svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',e=>{down=null;end(e)});
-// v68: op een aanraakscherm (iPad/iPhone) is een vinger minder precies dan een muis: grotere tikzone voor boeien
+// v70: op een aanraakscherm (iPad/iPhone) is een vinger minder precies dan een muis: grotere tikzone voor boeien
 const COARSE=typeof matchMedia==="function"&&matchMedia("(pointer:coarse)").matches;
 // buoy tooltip
 let tipAt=null;
