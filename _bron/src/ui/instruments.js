@@ -15,7 +15,7 @@ export function initInstruments(o) {
   const $ = id => document.getElementById(id);
   const { store } = o; const ST = store.S;
   const SK = { ws: null, S: {}, want: false, status: 'uit', retry: null, recent: [], lastPos: 0, snap: {}, rx: 0 };
-  // v68: app geserveerd door de Signal K-server op de Pi (webapp-pakket): zelfde host als de pagina, standaard automatisch verbinden
+  // v70: app geserveerd door de Signal K-server op de Pi (webapp-pakket): zelfde host als de pagina, standaard automatisch verbinden
   const ON_PI = servedBySk(location);
   // via http (Pi) geeft de browser geen locatie door; daar is de GPS van de boot de standaard
   try { if (ON_PI && localStorage.getItem('wc_skauto') == null) ST.skAuto = true; if (ON_PI && localStorage.getItem('wc_skgps') == null) ST.skGps = true; } catch (e) {}

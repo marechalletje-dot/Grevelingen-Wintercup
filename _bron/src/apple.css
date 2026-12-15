@@ -192,20 +192,10 @@ details[open] > :not(summary):not(.inner){animation:wcFade .24s var(--ease-out)}
 .dl-card.pnl.pcol,.ug-card.pnl.pcol{padding-block:10px}
 /* laylines zijn alleen informatie: ze mogen het slepen van boei/gate niet blokkeren */
 #map .layl,#map .laylab{pointer-events:none}
-/* v68: iPad (761–1199 px). De 12 tabs pasten niet op één regel; de pagina werd daardoor breder dan het scherm
-   (Safari zoomt dan uit en de knoppen rechts op de kaart vallen weg). Nu: tabs zonder lange labels, zo nodig op twee regels. */
-@media (min-width:761px) and (max-width:1199px){
-  nav.tabs{flex-wrap:wrap;min-width:0;justify-content:center;row-gap:2px}
-  nav.tabs button{white-space:nowrap;padding:9px 12px}
-  nav.tabs .tlong{display:none}
-  .main,.racebar,.chartwrap{min-width:0;max-width:100%}
-}
-/* v68: tablet met aanraakscherm (iPad aan boord): grotere instrumenten en tikdoelen in het GPS-vak */
+/* v70: tablet met aanraakscherm (iPad aan boord): grotere instrumenten in het GPS-vak (tabbalk/overloop: zie PR 4) */
 @media (min-width:761px) and (pointer:coarse){
   .gpshud{width:min(340px,calc(100% - 90px))}
   .gpshud .ins b{font-size:30px}.gpshud .ins small{font-size:11.5px}.gpshud .ins i{font-size:12.5px}.gpshud .ins .isub{font-size:13px}
   .gpshud .gr b{font-size:30px}.gpshud #gCd{font-size:44px}.gpshud .nav3 b{font-size:32px}
-  .gpshud .btns button,.gpshud .btns .dspd,.gpshud .race button,#sailBtns button,.skbox .skrow button,.skbox .skrow input{min-height:44px}
-  .gpshud details.ping>summary{padding:8px 0}
   .skbox .skchk{font-size:14px;min-height:36px}.skbox .skchk input[type=checkbox]{width:22px;height:22px}
 }

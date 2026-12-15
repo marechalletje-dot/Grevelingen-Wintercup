@@ -32,7 +32,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     const tws = await p.innerText('#iTws'), stw = await p.innerText('#iStw'), twa = await p.innerText('#iTwa');
     ok(/^\d+\.\d$/.test(tws) && /^\d+\.\d$/.test(stw) && /^\d+$/.test(twa), `${nm}: TWS ${tws} kn, TWA ${twa}°, STW ${stw} kn`);
     ok((await p.getAttribute('#skDot', 'class')).includes('ok'), `${nm}: statusbolletje groen`);
-    // v68: diepte in de instrumentregel + alarm
+    // v70: diepte in de instrumentregel + alarm
     const dp = await p.innerText('#iDp');
     ok(/^\d+(\.\d)?$/.test(dp), `${nm}: diepte ${dp} m`);
     await p.evaluate(() => { __store.S.skDepth = 25; }); await p.waitForTimeout(1200);

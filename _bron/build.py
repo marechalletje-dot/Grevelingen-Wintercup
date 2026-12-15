@@ -87,7 +87,7 @@ open(out + 'index.html', 'w', encoding='utf-8').write(doc)
 ver = H((doc + app + data + aer).encode())
 sw = open(R + 'src/sw_tpl.js', encoding='utf-8').read().replace('__VER__', ver).replace('__ASSETS__', json.dumps([app, data, aer, 'jspdf.umd.min.js'] + BK_FILES))
 open(out + 'sw.js', 'w', encoding='utf-8').write(sw)
-# ---------- Signal K-webapp voor de Raspberry Pi (v68) ----------
+# ---------- Signal K-webapp voor de Raspberry Pi (v70) ----------
 # Op GitHub Pages komen alleen een pakketbeschrijving, een bestandslijst en het installatiescript te staan (map signalk/);
 # install.sh haalt de app-bestanden zelf van GitHub Pages, zodat er geen groot pakket in de repo hoeft.
 # De Signal K-server serveert public/ op /wintercup-banenkaart/; de app herkent dat aan het pad (servedBySk).

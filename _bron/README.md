@@ -24,7 +24,7 @@ De bestanden in de hoofdmap van de repo zijn het bouwresultaat.
 
 Kopieer daarna de inhoud van `dist/github/` naar de hoofdmap van de repo.
 
-## Signal K-webapp op de Raspberry Pi (v68)
+## Signal K-webapp op de Raspberry Pi (v70)
 De build zet in `signalk/` (op GitHub Pages) een pakketbeschrijving, een bestandslijst en `install.sh`.
 Het script haalt de app-bestanden van GitHub Pages en installeert ze als Signal K-webapp; er komt geen groot pakket in de repo.
 

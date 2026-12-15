@@ -1,4 +1,4 @@
-// End-to-end test v68: de app als Signal K-webapp op de Pi, bekeken op een iPad.
+// End-to-end test v70: de app als Signal K-webapp op de Pi, bekeken op een iPad.
 // Vereist: Signal K-server met voorbeelddata en het pakket geïnstalleerd via signalk/install.sh, bv.:
 //   (cd dist/github && python3 -m http.server 8768) &
 //   WC_BASE=http://localhost:8768 SIGNALK_DIR=/tmp/skhome/.signalk sh dist/github/signalk/install.sh
@@ -17,8 +17,6 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     await ctx.route(/service\.pdok|fonts\.|open-meteo/, r => r.abort());
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.goto(URL); await p.waitForSelector('#lpBody tr');
-    const W = await p.evaluate(() => [innerWidth, document.documentElement.scrollWidth]);
-    ok(W[0] === devices[d].viewport.width && W[1] === W[0], `${d}: pagina past op het scherm (${W[0]} / ${W[1]} px)`);
     ok(await p.evaluate(() => __store.state.skAuto && __store.state.skGps), `${d}: op de Pi standaard automatisch verbinden en GPS van de boot`);
     await p.click('#tbRace'); await p.waitForSelector('#gIns:not([hidden])', { timeout: 15000 }).catch(() => {});
     ok((await p.getAttribute('#skDot', 'class')).includes('ok'), `${d}: verbonden met Signal K zonder adres in te vullen`);
@@ -26,8 +24,6 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     ok(/^\d/.test(dp) && /^\d/.test(tws), `${d}: TWS ${tws} kn, diepte ${dp} m`);
     const fs = await p.$eval('#iTws', e => parseFloat(getComputedStyle(e).fontSize));
     ok(fs >= 28, `${d}: instrumentcijfers groot genoeg voor de iPad (${fs}px)`);
-    const tb = await p.$$eval('nav.tabs button', a => a.map(x => x.getBoundingClientRect()).filter(r => r.width).every(r => r.right <= innerWidth + 1));
-    ok(tb, `${d}: alle tabs zichtbaar binnen het scherm`);
     await p.waitForTimeout(2500);
     ok(/°/.test(await p.innerText('#gPos')), `${d}: positie van de boot: ${await p.innerText('#gPos')}`);
     ok(!errs.length, `${d}: geen scriptfouten ${errs.join(' | ')}`);

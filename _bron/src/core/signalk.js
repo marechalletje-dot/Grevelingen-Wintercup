@@ -2,7 +2,7 @@
 // Signal K levert SI-eenheden: snelheden in m/s, hoeken in radialen. De app werkt in knopen en graden.
 const KN = 1.943844, DEG = 180 / Math.PI;
 
-/** v68: naam van het Signal K-webapp-pakket; de Signal K-server serveert de app dan op /<naam>/ (bv. http://10.10.10.1:3000/wintercup-banenkaart/). */
+/** v70: naam van het Signal K-webapp-pakket; de Signal K-server serveert de app dan op /<naam>/ (bv. http://10.10.10.1:3000/wintercup-banenkaart/). */
 export const SK_APP = 'wintercup-banenkaart';
 /** Wordt de app door de Signal K-server zelf geserveerd (Pi aan boord)? */
 export const servedBySk = loc => !!loc && new RegExp('^/' + SK_APP + '(/|$)').test(loc.pathname || '');
@@ -97,7 +97,7 @@ export function snapshot(S, now = Date.now(), { maxAge = 5000, decl = 0 } = {}) 
 }
 
 // ---------- opname: compacte rij per seconde ----------
-// [t (s), tws*10, twa (graden met teken), stw*100, hdg, aws*10, awa, twd, diepte*10 (m)]  (diepte sinds v68; oudere rijen hebben 8 velden)
+// [t (s), tws*10, twa (graden met teken), stw*100, hdg, aws*10, awa, twd, diepte*10 (m)]  (diepte sinds v70; oudere rijen hebben 8 velden)
 const r = (v, k = 1) => (v == null || !isFinite(v) ? null : Math.round(v * k));
 export const packIns = (t, o) => [Math.round(t / 1000), r(o.tws, 10), r(o.twa), r(o.stw, 100), r(o.hdg), r(o.aws, 10), r(o.awa), r(o.twd), r(o.depth, 10)];
 export function unpackIns(a) {

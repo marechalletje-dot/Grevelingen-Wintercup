@@ -1,6 +1,6 @@
 {
   "name": "wintercup-banenkaart",
-  "version": "69.0.0",
+  "version": "70.0.0",
   "description": "Banenkaart Grevelingen Wintercup 2026-2027 (banen, rakken, starttimer, live instrumenten) als Signal K-webapp",
   "keywords": [
     "signalk-webapp",
