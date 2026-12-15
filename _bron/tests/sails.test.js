@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sailsFor, aboardList, advise, inZone, normLog, sailAt, segments } from '../src/core/sails.js';
-import { skUrl, mixedBlocked, applyDelta, snapshot, trueWind, packIns, unpackIns, insAt, meanWind } from '../src/core/signalk.js';
+import { skUrl, mixedBlocked, applyDelta, snapshot, trueWind, packIns, unpackIns, insAt, meanWind, depthLow, servedBySk } from '../src/core/signalk.js';
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} ≈ ${b}`);
 
 test('zeilen aan boord: standaard uit de chart, of eigen keuze', () => {
@@ -74,4 +74,30 @@ test('instrumentrijen compact opslaan en opzoeken', () => {
 });
 test('kruisrak: merk recht in de wind telt als aan de wind (TWA 40°)', () => {
   const A = aboardList('dm'); const r = advise(A, 15, 0); assert.ok(r.ok); assert.equal(r.sail.id, 'J3MH');
+});
+test('v70: diepte uit Signal K (onder kiel > oppervlak > transducer), opname en alarm', () => {
+  const now = 1e12; const S = {};
+  applyDelta(S, { updates: [{ values: [{ path: 'environment.depth.belowTransducer', value: 4.56 }] }] }, now);
+  let o = snapshot(S, now); near(o.depth, 4.56, 1e-9); assert.equal(o.depthRef, 'transducer');
+  applyDelta(S, { updates: [{ values: [{ path: 'environment.depth.belowSurface', value: 5.0 }] }] }, now);
+  assert.equal(snapshot(S, now).depthRef, 'oppervlak');
+  applyDelta(S, { updates: [{ values: [{ path: 'environment.depth.belowKeel', value: 2.9 }] }] }, now);
+  o = snapshot(S, now); near(o.depth, 2.9, 1e-9); assert.equal(o.depthRef, 'kiel');
+  assert.equal(snapshot(S, now + 60e3).depth, null, 'oude diepte valt weg');
+  const I = unpackIns([packIns(1000e3, { tws: 10, depth: 3.14 }), [999, 100, 40, 600, 10, 120, 30, 200]]);
+  near(I[0].depth, 3.1); assert.equal(I[1].depth, null, 'oude rij zonder diepte');
+  assert.equal(depthLow(2.4, 2.5), true); assert.equal(depthLow(2.6, 2.5), false); assert.equal(depthLow(null, 2.5), false); assert.equal(depthLow(1, 0), false);
+});
+test('v70: adres "auto" op de Pi = zelfde host en poort als de pagina', () => {
+  const loc = { protocol: 'http:', hostname: '10.10.10.1', host: '10.10.10.1:3000' };
+  assert.equal(skUrl('', loc, true), 'ws://10.10.10.1:3000/signalk/v1/stream?subscribe=none');
+  assert.equal(skUrl('auto', { protocol: 'http:', hostname: 'pi.local', host: 'pi.local' }, true), 'ws://pi.local/signalk/v1/stream?subscribe=none');
+  assert.equal(skUrl('', loc), 'ws://10.10.10.1:3000/signalk/v1/stream?subscribe=none');
+  assert.equal(skUrl('', { protocol: 'http:', hostname: 'pi.local', host: 'pi.local:8080' }), 'ws://pi.local:3000/signalk/v1/stream?subscribe=none', 'zonder sameHost: vaste poort 3000');
+});
+test('v70: herkennen dat de Signal K-server de app serveert', () => {
+  assert.equal(servedBySk({ pathname: '/wintercup-banenkaart/' }), true);
+  assert.equal(servedBySk({ pathname: '/wintercup-banenkaart/index.html' }), true);
+  assert.equal(servedBySk({ pathname: '/Grevelingen-Wintercup/' }), false);
+  assert.equal(servedBySk({ pathname: '/' }), false);
 });

@@ -248,3 +248,10 @@ details[open] > :not(summary):not(.inner){animation:wcFade .24s var(--ease-out)}
   .chips button[aria-pressed="true"]:hover{background:var(--chipOn)}
   .phand:hover,.pbar button:hover{background:none}
 }
+/* v70: tablet met aanraakscherm (iPad aan boord): grotere instrumenten in het GPS-vak */
+@media (min-width:761px) and (pointer:coarse){
+  .gpshud{width:min(340px,calc(100% - 90px))}
+  .gpshud .ins b{font-size:30px}.gpshud .ins small{font-size:11.5px}.gpshud .ins i{font-size:12.5px}.gpshud .ins .isub{font-size:13px}
+  .gpshud .gr b{font-size:30px}.gpshud #gCd{font-size:44px}.gpshud .nav3 b{font-size:32px}
+  .skbox .skchk{font-size:14px;min-height:36px}
+}

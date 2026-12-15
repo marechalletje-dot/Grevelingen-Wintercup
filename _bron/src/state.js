@@ -49,6 +49,8 @@ export const SCHEMA = {
   skAddr:  { def: '', key: 'wc_skaddr', fix: v => (typeof v === 'string' ? v.trim() : undefined) },
   skAuto:  { def: false, key: 'wc_skauto', fix: v => !!v, ser: v => (v ? '1' : '0'), de: s => s === '1' },
   skGps:   { def: false, key: 'wc_skgps', fix: v => !!v, ser: v => (v ? '1' : '0'), de: s => s === '1' },
+  // v70: diepte-alarm (m, 0 = uit) voor de diepte in de instrumentregel
+  skDepth: { def: 3, key: 'wc_skdepth', fix: v => { v = Math.round(+v * 10) / 10; return isFinite(v) && v >= 0 && v <= 30 ? v : undefined; } },
   // v53: tab Boot — eigen polar, sail selection chart (+ afbeelding) en veiligheidsmiddelen, per boot
   polarCustom: { def: {}, key: 'wc_polarc', json: true, fix: v => (v && typeof v === 'object' && !Array.isArray(v) ? v : undefined) },
   sailChart:   { def: {}, key: 'wc_sailchart', json: true, fix: v => (v && typeof v === 'object' && !Array.isArray(v) ? v : undefined) },

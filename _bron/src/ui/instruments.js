@@ -1,5 +1,5 @@
 // v52: boordinstrumenten via Signal K (live TWS/TWA/STW/koers, GPS van de boot) en zeilvoering (knoppen + advies uit de sail selection chart).
-import { skUrl, mixedBlocked, applyDelta, snapshot, subscribeMsg, packIns, meanWind } from '../core/signalk.js';
+import { servedBySk, skUrl, mixedBlocked, applyDelta, snapshot, subscribeMsg, packIns, meanWind, depthLow } from '../core/signalk.js';
 import { sailsFor, aboardList, advise, sailById, sailAt } from '../core/sails.js';
 import { recordIns, logSail, getSailLog, setRecInterval, todayIso } from './analysis.js';
 
@@ -15,6 +15,10 @@ export function initInstruments(o) {
   const $ = id => document.getElementById(id);
   const { store } = o; const ST = store.S;
   const SK = { ws: null, S: {}, want: false, status: 'uit', retry: null, recent: [], lastPos: 0, snap: {}, rx: 0 };
+  // v70: app geserveerd door de Signal K-server op de Pi (webapp-pakket): zelfde host als de pagina, standaard automatisch verbinden
+  const ON_PI = servedBySk(location);
+  // via http (Pi) geeft de browser geen locatie door; daar is de GPS van de boot de standaard
+  try { if (ON_PI && localStorage.getItem('wc_skauto') == null) ST.skAuto = true; if (ON_PI && localStorage.getItem('wc_skgps') == null) ST.skGps = true; } catch (e) {}
   const hasSails = () => sailsFor(ST.boat).length > 0;
   const aboard = () => aboardList(ST.boat, ST.sailsAboard);
 
@@ -26,7 +30,7 @@ export function initInstruments(o) {
   }
   function connect() {
     clearTimeout(SK.retry); SK.want = true;
-    const url = skUrl(ST.skAddr, location);
+    const url = skUrl(ST.skAddr, location, ON_PI);
     if (mixedBlocked(url, location)) { SK.want = false; setStatus('fout', 'Deze pagina draait via https; de browser blokkeert dan een gewone (ws://) verbinding met de boot. Open de app via de Raspberry Pi (http://…) of geef een beveiligd adres (wss://).'); return; }
     try { SK.ws && SK.ws.close(); } catch (e) {}
     setStatus('bezig', 'Verbinden met ' + url.replace(/\/signalk.*$/, '') + ' …');
@@ -53,7 +57,7 @@ export function initInstruments(o) {
     if (SK.ws && SK.status === 'ok' && now - SK.rx > 10e3) setStatus('stil', 'Verbonden, maar al 10 s geen data van de boot.');
     const s = SK.ws ? snapshot(SK.S, now, { decl: o.decl }) : {};
     SK.snap = s;
-    const any = s.tws != null || s.stw != null || s.aws != null || s.hdg != null;
+    const any = s.tws != null || s.stw != null || s.aws != null || s.hdg != null || s.depth != null;
     if (any) {
       if (s.twd != null && s.tws != null) { SK.recent.push({ t: now, twd: s.twd, tws: s.tws }); while (SK.recent.length && SK.recent[0].t < now - 600e3) SK.recent.shift(); }
       if (o.isRace()) recordIns(now, packIns(now, s));
@@ -81,6 +85,10 @@ export function initInstruments(o) {
     let pf = null; if (s.stw != null && s.tws >= 3 && s.twa != null) { const tg = o.perf(Math.abs(s.twa), s.tws); if (tg > 0.8) pf = s.stw / tg; }
     $('iPf').textContent = pf == null ? '–' : Math.round(pf * 100);
     $('iPf').className = pf == null ? '' : pf < 0.9 ? 'lo' : pf > 1.03 ? 'hi' : 'ok';
+    $('iDp').textContent = s.depth == null ? '–' : s.depth < 10 ? s.depth.toFixed(1) : Math.round(s.depth);
+    $('iDpR').textContent = s.depthRef === 'kiel' ? 'm o. kiel' : 'm';
+    $('iDpBox').title = s.depthRef ? 'diepte onder ' + ({ kiel: 'de kiel', oppervlak: 'het wateroppervlak', transducer: 'de transducer' }[s.depthRef]) : 'geen diepte ontvangen';
+    $('iDpBox').classList.toggle('low', depthLow(s.depth, ST.skDepth));
     $('iSub').textContent = [s.aws != null ? `AWS ${f1(s.aws)} kn` : '', s.awa != null ? `AWA ${Math.round(Math.abs(s.awa))}°` : '', s.twd != null ? `TWD ${pad3(s.twd)}°` : '', s.hdg != null ? `koers ${pad3(s.hdg - o.decl)}°M` : '', s.twSrc === 'calc' ? 'ware wind berekend' : ''].filter(Boolean).join(' · ');
   }
 
@@ -127,6 +135,9 @@ export function initInstruments(o) {
   // ---------- bediening ----------
   if ($('skAddr')) {
     $('skAddr').value = ST.skAddr; $('skGps').checked = ST.skGps; $('skAuto').checked = ST.skAuto;
+    if (ON_PI) $('skAddr').placeholder = 'auto (deze Pi: ' + location.host + ')';
+    $('skDepth').value = ST.skDepth;
+    $('skDepth').onchange = () => { ST.skDepth = $('skDepth').value === '' ? 0 : $('skDepth').value; $('skDepth').value = ST.skDepth; };
     $('skAddr').onchange = () => { ST.skAddr = $('skAddr').value; if (SK.want) connect(); };
     $('skConn').onclick = () => (SK.want ? disconnect() : connect());
     $('skGps').onchange = () => { ST.skGps = $('skGps').checked; };

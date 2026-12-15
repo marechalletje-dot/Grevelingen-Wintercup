@@ -680,12 +680,15 @@ body.gddrag .gdinfo{border-color:#e06a00}
 .pa-t .spill{display:inline-block;border:1.5px solid var(--sc,#888);border-radius:5px;padding:0 4px;font-size:12px;font-weight:600;line-height:1.5;margin:1px 2px 1px 0}
 
 /* v52: boordinstrumenten en zeilvoering */
-.gpshud .ins{display:grid;grid-template-columns:repeat(4,1fr);gap:2px 6px;margin:4px 0;padding:4px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.gpshud .ins{display:grid;grid-template-columns:repeat(5,1fr);gap:2px 4px;margin:4px 0;padding:4px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
 .gpshud .ins>div:not(.isub){display:flex;flex-direction:column;align-items:flex-start}
 .gpshud .ins small{font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
 .gpshud .ins b{font-family:var(--f-mono,ui-monospace,monospace);font-size:20px;line-height:1.1}.gpshud .ins i{font-style:normal;font-size:11px;color:var(--muted)}
 .gpshud .ins b.lo{color:#b8461b}.gpshud .ins b.hi{color:#2f6db5}.gpshud .ins b.ok{color:#1f8a3b}
 .gpshud .ins .isub{grid-column:1/-1;font-size:11px;color:var(--muted)}
+.gpshud .ins .idp{border-radius:5px;padding:0 3px;margin:0 -3px}
+.gpshud .ins .idp.low{background:#c8232c;animation:cdblink 1s steps(2,start) infinite}.gpshud .ins .idp.low *{color:#fff!important}
+.skbox .skchk input[type=number]{width:4.2em;font-size:14px;padding:2px 4px}.skbox .skchk small{color:var(--muted)}
 .sailbar{margin:4px 0}.sailbar .sbtns{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.sailbar .sl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-right:2px}
 .sailbar #sailBtns{display:contents}
 .sailbar button,.sailchips button{border:1.5px solid var(--sc,#888);background:transparent;color:var(--ink);border-radius:6px;padding:4px 8px;font-size:13px;font-weight:600;cursor:pointer;min-height:32px}
@@ -898,7 +901,7 @@ body.maponly .gpshud .sailbar .adv,body.maponly .gpshud .ins .isub{display:none}
       <div class="gpshud" id="gpsHud" hidden>
         <div class="cd" id="gCdBox"><div class="cdl"><span id="gCd">--:--</span><small id="gCdSrc"></small></div><div class="cdt" id="gCdTo">tot volgende boei</div></div>
         <div class="gr"><b id="gSog">–</b><small>kn</small><b id="gCog">–</b><small>°M koers</small></div>
-        <div class="ins" id="gIns" hidden><div><small>TWS</small><b id="iTws">–</b><i>kn</i></div><div><small>TWA</small><b id="iTwa">–</b><i id="iTwaS">°</i></div><div><small>STW</small><b id="iStw">–</b><i>kn</i></div><div><small>polar</small><b id="iPf">–</b><i>%</i></div><div class="isub" id="iSub"></div></div>
+        <div class="ins" id="gIns" hidden><div><small>TWS</small><b id="iTws">–</b><i>kn</i></div><div><small>TWA</small><b id="iTwa">–</b><i id="iTwaS">°</i></div><div><small>STW</small><b id="iStw">–</b><i>kn</i></div><div><small>polar</small><b id="iPf">–</b><i>%</i></div><div class="idp" id="iDpBox"><small>diepte</small><b id="iDp">–</b><i id="iDpR">m</i></div><div class="isub" id="iSub"></div></div>
         <div class="sailbar" id="sailBar" hidden><div class="sbtns"><span class="sl">Zeil</span><span id="sailBtns"></span></div><div class="adv" id="sailAdv"></div></div>
         <div class="to" id="gTo">–</div>
         <div class="nav3"><div><small>BTW</small><b id="gBtw">–</b><i>°M</i></div><div><small>DTW</small><b id="gDtw">–</b><i>nm</i></div><div><small>TTG</small><b id="gTtg">–</b><i id="gTtgU">min</i></div></div>
@@ -917,6 +920,7 @@ body.maponly .gpshud .sailbar .adv,body.maponly .gpshud .ins .isub{display:none}
           <div class="skrow"><input id="skAddr" type="text" inputmode="url" autocomplete="off" placeholder="auto, of bv. 10.10.10.1:3000" aria-label="Adres van de Signal K-server"><button id="skConn" type="button">verbind</button></div>
           <label class="skchk"><input type="checkbox" id="skGps"> GPS van de boot gebruiken (i.p.v. telefoon)</label>
           <label class="skchk"><input type="checkbox" id="skAuto"> automatisch verbinden bij openen</label>
+          <label class="skchk">Diepte-alarm onder <input id="skDepth" type="number" inputmode="decimal" min="0" max="30" step="0.1" aria-label="Diepte-alarm in meter"> m <small>(0 = uit)</small></label>
           <button class="lnk" id="skWind" type="button">gemeten wind (2 min gem.) overnemen in de baan</button>
           <div class="sub" id="skMsg"></div>
         </details>
