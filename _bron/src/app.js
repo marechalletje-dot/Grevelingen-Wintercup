@@ -9,6 +9,7 @@ import { rankVoices, digits } from './core/voice.js';
 import { countdownKeys, nextLegKeys, spiKeys } from './core/clips.js';
 import { initClips } from './ui/clips.js';
 import { createStore } from './state.js';
+import { sheet2Scale } from './core/pdflayout.js';
 import { BOATS, FLEETS, CLASSES, FLEET_SRC } from './data/boats.js';
 import { initPanels } from './ui/panels.js';
 import { initRegels } from './ui/regels.js';
@@ -881,8 +882,8 @@ async function mapImage(box,W,H){
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);ctx.drawImage(img,0,0,W,H);URL.revokeObjectURL(url);
   return {data:cv.toDataURL('image/jpeg',0.86),vb:{...vb,w,h,x:box.x+box.w/2-w/2,y:box.y+box.h/2-h/2}};
 }
-function pdfBoat(doc,x,y,tw){ // x,y = centre, mm
-  const t=twaOf(tw);const dir=t.side==='SB'?-1:1;const s=0.13;
+function pdfBoat(doc,x,y,tw,f=1){ // x,y = centre, mm; f = schaal (v68)
+  const t=twaOf(tw);const dir=t.side==='SB'?-1:1;const s=0.13*f;
   doc.setDrawColor(31,95,168);doc.setLineWidth(0.18);
   const hull=[[12,1.5],[16.5,7],[18.2,15],[18.2,25],[5.8,25],[5.8,15],[7.5,7],[12,1.5]];
   for(let i=1;i<hull.length;i++)doc.line(x+(hull[i-1][0]-12)*s,y+(hull[i-1][1]-15)*s,x+(hull[i][0]-12)*s,y+(hull[i][1]-15)*s);
@@ -924,44 +925,51 @@ async function makePdf(){
     doc.setFontSize(9);doc.setTextColor(29,42,51);doc.text(`${sb} nm`,MX+9+sbmm,MY+MH-6);
     doc.setFillColor(255,255,255);doc.circle(MX+MW-10,MY+12,7,'F');doc.setFillColor(29,42,51);doc.triangle(MX+MW-10,MY+6,MX+MW-13,MY+15,MX+MW-7,MY+15,'F');doc.setFontSize(10);doc.setFont('helvetica','bold');doc.text('N',MX+MW-11.3,MY+18.6);
     // ---- pagina 2: rakken (A4 staand)
+    // v68: blad 2 schaalt mee met de baanlengte. Korte banen: grotere letters en meer ruimte, zodat het blad
+    // gevuld is en op een iPad (staand) goed leesbaar blijft. Eerst op een proefblad meten, dan tekenen.
     doc.addPage('a4','portrait');PW=210;PH=297;header('Blad 2/2 · rakken');
-    const TW=PW-2*M,TX=M,K=TW/128;let y=M+24;
-    doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(29,42,51);doc.text('Rakken',TX,y);y+=6;
+    const TW=PW-2*M,TX=M,K=TW/128,Y0=M+24,YMAX=PH-M;
     const cols=[{t:'#',x:0,w:7,r:1},{t:'Naar',x:9,w:30},{t:'Rond.',x:40,w:10},{t:'TWA',x:50,w:10,r:1},{t:'Koerstype',x:63,w:25},{t:'Koers',x:88,w:11,r:1},{t:'nm',x:100,w:10,r:1},{t:'Tijd',x:112,w:16,r:1}].map(cl=>({...cl,x:cl.x*K,w:cl.w*K}));
-    doc.setFontSize(8);doc.setTextColor(93,107,115);
-    cols.forEach(cl=>doc.text(cl.t.toUpperCase(),TX+cl.x+(cl.r?cl.w:0),y,{align:cl.r?'right':'left'}));
-    y+=2;doc.setDrawColor(200,200,200);doc.setLineWidth(0.2);doc.line(TX,y,TX+TW,y);y+=4.6;
-    const rowH=6.4;
-    const fitPos=(txt,x,yy,maxW,fs)=>{doc.setFontSize(fs);const w=doc.getTextWidth(txt);if(w>maxW)doc.setFontSize(Math.max(5.2,fs*maxW/w));doc.text(txt,x,yy)};  // v59: tekst Koerstype past in de kolom
-    const cell=(cl,v,opt={})=>{doc.text(String(v),TX+cl.x+(cl.r?cl.w:0),y,{align:cl.r?'right':'left',...opt})};
-    const nRows=legs.reduce((a,l)=>a+1+(l.via.length?0.6:0)+(l.s.length>1?dispSegs(l).length*0.8:0),0);const showSub=nRows*6.6<(PH-M-y-40);
-    legs.forEach((l,i)=>{
-      const mk=i===0?null:(c.marks[i-1]||{});const sd=mk?mk.s||'':'';const pass=!!(mk&&mk.auto);
-      const name=i===0?'Gate (kruisrak)':l.t+(pass?' (vaarwaterboei)':'');
-      const one=l.s.length===1;
-      doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(29,42,51);cell(cols[0],i+1);
-      doc.setFont('helvetica','normal');cell(cols[1],doc.splitTextToSize(name,cols[1].w+5)[0]);
-      if(sd){if(sd==='SB')doc.setTextColor(31,138,59);else doc.setTextColor(200,35,44);doc.setFont('helvetica','bold');cell(cols[2],pass?'pass. '+sd:sd);doc.setFont('helvetica','normal');doc.setTextColor(29,42,51)}
-      else{doc.setFontSize(7.5);doc.setTextColor(93,107,115);cell(cols[2],i===0?'gate':'finish');doc.setFontSize(9.5);doc.setTextColor(29,42,51)}
-      {const st=one?{mw:l.s[0].mw,tw:l.s[0].tw,span:0}:legStats(l);const t=twaOf(st.tw);doc.setFont('courier','normal');cell(cols[3],Math.round(t.a)+'°');doc.setFont('helvetica','normal');pdfBoat(doc,TX+cols[4].x+2,y-1.2,st.tw);fitPos(pos(t.a),TX+cols[4].x+4.8,y,cols[4].w-5.2,8.5);doc.setFontSize(9.5);doc.setFont('courier','normal');cell(cols[5],pad3(st.mw));if(!one&&st.span>4){doc.setFontSize(6.5);doc.setTextColor(93,107,115);doc.text(crsRange(st),TX+cols[5].x+cols[5].w,y+2.6,{align:'right'});doc.setTextColor(29,42,51);doc.setFontSize(9.5)}}
-      doc.setFont('courier','normal');cell(cols[6],l.nm.toFixed(2));cell(cols[7],fmtT(legTime(l)));doc.setFont('helvetica','normal');
-      if(l.via.length){y+=3.6;doc.setFontSize(7.5);doc.setTextColor(31,95,168);doc.text('via '+l.via.join(', '),TX+cols[1].x,y);doc.setTextColor(29,42,51)}
-      if(!one&&showSub){dispSegs(l).forEach((sg,q)=>{const j=sg.j;y+=5.2;const t=twaOf(sg.tw);doc.setFontSize(8.5);doc.setTextColor(93,107,115);cell(cols[0],(i+1)+String.fromCharCode(97+q));cell(cols[1],subName(l,j).replace('→','>'));doc.setTextColor(29,42,51);doc.setFont('courier','normal');cell(cols[3],Math.round(t.a)+'°');doc.setFont('helvetica','normal');pdfBoat(doc,TX+cols[4].x+2,y-1.2,sg.tw);fitPos(pos(t.a),TX+cols[4].x+4.8,y,cols[4].w-5.2,8.5);doc.setFont('courier','normal');cell(cols[5],pad3(sg.mw));cell(cols[6],sg.nm.toFixed(2));cell(cols[7],fmtT(segTime(sg)));doc.setFont('helvetica','normal')})}
-      y+=2.2;doc.setDrawColor(225,225,225);doc.line(TX,y,TX+TW,y);y+=4.2;
-    });
-    doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.text('Totaal',TX+cols[1].x,y);doc.setFont('courier','bold');cell(cols[6],total.toFixed(1));cell(cols[7],fmtT(legs.reduce((a,l)=>a+legTime(l),0)));y+=8;
-    // spinnaker plan
-    if(CUR_SPI&&CUR_SPI.items.length){doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(194,90,0);doc.text('Spinnaker-plan',TX,y);y+=4.2;
-      doc.setFont('helvetica','normal');doc.setFontSize(7.6);doc.setTextColor(29,42,51);
-      CUR_SPI.items.forEach(it=>{const txt=it.html.replace(/<[^>]+>/g,'').replace(/^(KLAARLEGGEN|HIJSEN|GIJPEN|STRIJKEN)/,'$1: ').replace(/→/g,'>').replace(/≥/g,'>=');
-        const lines=doc.splitTextToSize(txt,TW-18);if(y+lines.length*3.1>PH-M-22)return;doc.setTextColor(93,107,115);doc.text(it.at,TX,y);doc.setTextColor(29,42,51);doc.text(lines,TX+17,y);y+=lines.length*3.1+0.9});y+=3}
-    // notes
-    doc.setFont('helvetica','normal');doc.setFontSize(7.2);doc.setTextColor(93,107,115);
+    const nRows=legs.reduce((a,l)=>a+1+(l.via.length?0.6:0)+(l.s.length>1?dispSegs(l).length*0.8:0),0);const showSub=nRows*6.6<(PH-M-(Y0+12.8)-40);
+    const sheet2=(d,z)=>{ // z = ruimte-schaal (>=1); letters schalen mee tot 1,4x (kolommen blijven passen)
+      const f=Math.min(z,1.4),Z=v=>v*z,F=v=>v*f;let y=Y0,cut=false;
+      const cell=(cl,v,opt={})=>{d.text(String(v),TX+cl.x+(cl.r?cl.w:0),y,{align:cl.r?'right':'left',...opt})};
+      const fitPos=(txt,x,yy,maxW,fs)=>{d.setFontSize(fs);const w=d.getTextWidth(txt);if(w>maxW)d.setFontSize(Math.max(5.2,fs*maxW/w));d.text(txt,x,yy)};  // v59: tekst Koerstype past in de kolom
+      d.setFont('helvetica','bold');d.setFontSize(F(11));d.setTextColor(29,42,51);d.text('Rakken',TX,y);y+=Z(6);
+      d.setFontSize(F(8));d.setTextColor(93,107,115);
+      cols.forEach(cl=>d.text(cl.t.toUpperCase(),TX+cl.x+(cl.r?cl.w:0),y,{align:cl.r?'right':'left'}));
+      y+=Z(2);d.setDrawColor(200,200,200);d.setLineWidth(0.2);d.line(TX,y,TX+TW,y);y+=Z(4.6);
+      const boat=(tw)=>pdfBoat(d,TX+cols[4].x+F(2),y-F(1.2),tw,f),posX=TX+cols[4].x+F(4.8),posW=cols[4].w-F(5.2);
+      legs.forEach((l,i)=>{
+        const mk=i===0?null:(c.marks[i-1]||{});const sd=mk?mk.s||'':'';const pass=!!(mk&&mk.auto);
+        const name=i===0?'Gate (kruisrak)':l.t+(pass?' (vaarwaterboei)':'');
+        const one=l.s.length===1;
+        d.setFont('helvetica','bold');d.setFontSize(F(9.5));d.setTextColor(29,42,51);cell(cols[0],i+1);
+        d.setFont('helvetica','normal');cell(cols[1],d.splitTextToSize(name,cols[1].w+5)[0]);
+        if(sd){if(sd==='SB')d.setTextColor(31,138,59);else d.setTextColor(200,35,44);d.setFont('helvetica','bold');cell(cols[2],pass?'pass. '+sd:sd);d.setFont('helvetica','normal');d.setTextColor(29,42,51)}
+        else{d.setFontSize(F(7.5));d.setTextColor(93,107,115);cell(cols[2],i===0?'gate':'finish');d.setFontSize(F(9.5));d.setTextColor(29,42,51)}
+        {const st=one?{mw:l.s[0].mw,tw:l.s[0].tw,span:0}:legStats(l);const t=twaOf(st.tw);d.setFont('courier','normal');cell(cols[3],Math.round(t.a)+'°');d.setFont('helvetica','normal');boat(st.tw);fitPos(pos(t.a),posX,y,posW,F(8.5));d.setFontSize(F(9.5));d.setFont('courier','normal');cell(cols[5],pad3(st.mw));if(!one&&st.span>4){d.setFontSize(F(6.5));d.setTextColor(93,107,115);d.text(crsRange(st),TX+cols[5].x+cols[5].w,y+F(2.6),{align:'right'});d.setTextColor(29,42,51);d.setFontSize(F(9.5))}}
+        d.setFont('courier','normal');cell(cols[6],l.nm.toFixed(2));cell(cols[7],fmtT(legTime(l)));d.setFont('helvetica','normal');
+        if(l.via.length){y+=Z(3.6);d.setFontSize(F(7.5));d.setTextColor(31,95,168);d.text('via '+l.via.join(', '),TX+cols[1].x,y);d.setTextColor(29,42,51)}
+        if(!one&&showSub){dispSegs(l).forEach((sg,q)=>{const j=sg.j;y+=Z(5.2);const t=twaOf(sg.tw);d.setFontSize(F(8.5));d.setTextColor(93,107,115);cell(cols[0],(i+1)+String.fromCharCode(97+q));cell(cols[1],subName(l,j).replace('→','>'));d.setTextColor(29,42,51);d.setFont('courier','normal');cell(cols[3],Math.round(t.a)+'°');d.setFont('helvetica','normal');boat(sg.tw);fitPos(pos(t.a),posX,y,posW,F(8.5));d.setFont('courier','normal');cell(cols[5],pad3(sg.mw));cell(cols[6],sg.nm.toFixed(2));cell(cols[7],fmtT(segTime(sg)));d.setFont('helvetica','normal')})}
+        y+=Z(2.2);d.setDrawColor(225,225,225);d.line(TX,y,TX+TW,y);y+=Z(4.2);
+      });
+      d.setFont('helvetica','bold');d.setFontSize(F(9.5));d.text('Totaal',TX+cols[1].x,y);d.setFont('courier','bold');cell(cols[6],total.toFixed(1));cell(cols[7],fmtT(legs.reduce((a,l)=>a+legTime(l),0)));y+=Z(8);
+      // spinnaker plan
+      if(CUR_SPI&&CUR_SPI.items.length){d.setFont('helvetica','bold');d.setFontSize(F(9.5));d.setTextColor(194,90,0);d.text('Spinnaker-plan',TX,y);y+=Z(4.2);
+        d.setFont('helvetica','normal');d.setFontSize(F(7.6));d.setTextColor(29,42,51);
+        CUR_SPI.items.forEach(it=>{const txt=it.html.replace(/<[^>]+>/g,'').replace(/^(KLAARLEGGEN|HIJSEN|GIJPEN|STRIJKEN)/,'$1: ').replace(/→/g,'>').replace(/≥/g,'>=');
+          const lines=d.splitTextToSize(txt,TW-F(18));if(y+lines.length*F(3.1)>YMAX-22){cut=true;return}d.setTextColor(93,107,115);d.text(it.at,TX,y);d.setTextColor(29,42,51);d.text(lines,TX+F(17),y);y+=lines.length*F(3.1)+Z(0.9)});y+=Z(3)}
+      // notes
+      d.setFont('helvetica','normal');d.setFontSize(F(7.2));d.setTextColor(93,107,115);
+      notes.forEach(n=>{const lines=d.splitTextToSize(n,TW);if(y+lines.length*F(3.2)<YMAX){d.text(lines,TX,y);y+=lines.length*F(3.2)+Z(1.2)}else cut=true});
+      return cut?Infinity:y}; // weggelaten tekst telt als 'past niet'
     const notes=[`Koers = magnetische kompaskoers (rechtwijzend min 2,5° variatie), zonder deviatie. TWA t.o.v. ware wind ${ST.twd}°. Rakken met deelrakken: gemiddelde koers met bereik; deelrakken lopen van boei naar boei. Zeiltijd: polar ${(ST.polarCustom||{})[ST.boat]?"eigen polar ("+ST.polarCustom[ST.boat].name+")":BOATS[ST.boat].polarSrc}, TWS ${ST.tws} kn, rendement ${ST.eff}%, met ${ST.tackS} s per overstag en ${ST.gybeS} s per gijp, zonder stroom. Spinnaker-icoon en -plan vanaf TWA ${ST.spiMin}°. Bootje: zeil aan lij; groen = wind van stuurboord, rood = wind van bakboord.`,
       'Gate 0,5 nm recht in de wind vanaf de start; start zo gekozen dat het kruisrak in water van minimaal 2,4 m ligt. Routes: kortste weg in water van minimaal 2,4 m, binnen de betonning waar het boekje een vaarwater noemt.',
       'Diepte: RWS bodemhoogte 20 m (t/m 2024), meerpeil NAP -0,30 m. Betonning: RWS vaarwegmarkeringen drijvend. Luchtfoto: Beeldmateriaal Nederland / PDOK. Finish schematisch volgens het boekje.',
       'Hulpmiddel bij de voorbereiding; geen vervanging van de officiële kaart, de wedstrijdbepalingen of de dieptemeter aan boord.'];
-    notes.forEach(n=>{const lines=doc.splitTextToSize(n,TW);if(y+lines.length*3.2<PH-M){doc.text(lines,TX,y);y+=lines.length*3.2+1.2}});
+    const z2=sheet2Scale(z=>sheet2(new jsPDF({orientation:'portrait',unit:'mm',format:'a4'}),z)-Y0,YMAX-Y0);
+    sheet2(doc,z2);
     const blob=doc.output('blob');
     await DL.save({filename:`Wintercup_baan_${ST.baan}_TWD${String(ST.twd).padStart(3,'0')}_2xA4.pdf`,data:blob});
     $('pdfMsg').textContent='PDF klaar.';
