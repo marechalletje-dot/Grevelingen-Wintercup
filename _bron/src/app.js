@@ -187,11 +187,13 @@ const end=e=>{ptrs.delete(e.pointerId);if(!ptrs.size){drag=null;svg.classList.re
   if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5){const ln=down.t&&down.t.closest&&down.t.closest('.legno');if(ln){setLeg(+ln.dataset.li)}else clickAt(e)}
   else if(down&&G.on&&G.follow){G.follow=false;$('gFollow').setAttribute('aria-pressed','false')}down=null};
 svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',e=>{down=null;end(e)});
+// v68: op een aanraakscherm (iPad/iPhone) is een vinger minder precies dan een muis: grotere tikzone voor boeien
+const COARSE=typeof matchMedia==="function"&&matchMedia("(pointer:coarse)").matches;
 // buoy tooltip
 let tipAt=null;
 function clickAt(e){
-  // nearest buoy within 14 px
-  const [x,y,k]=pt(e);let best=null,bd=14*k;
+  // nearest buoy within 14 px (24 px bij aanraken)
+  const [x,y,k]=pt(e);let best=null,bd=(COARSE?24:14)*k;
   for(const n in BUOY){const [bx,by]=BUOY[n];const d=Math.hypot(bx-x,by-y);if(d<bd){bd=d;best=n}}
   if(!best){$('tip').hidden=true;tipAt=null;return}
   const [bx,by,c]=BUOY[best];tipAt=[bx,by];
