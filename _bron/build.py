@@ -87,5 +87,20 @@ open(out + 'index.html', 'w', encoding='utf-8').write(doc)
 ver = H((doc + app + data + aer).encode())
 sw = open(R + 'src/sw_tpl.js', encoding='utf-8').read().replace('__VER__', ver).replace('__ASSETS__', json.dumps([app, data, aer, 'jspdf.umd.min.js'] + BK_FILES))
 open(out + 'sw.js', 'w', encoding='utf-8').write(sw)
+# ---------- Signal K-webapp voor de Raspberry Pi (v68) ----------
+# Op GitHub Pages komen alleen een pakketbeschrijving, een bestandslijst en het installatiescript te staan (map signalk/);
+# install.sh haalt de app-bestanden zelf van GitHub Pages, zodat er geen groot pakket in de repo hoeft.
+# De Signal K-server serveert public/ op /wintercup-banenkaart/; de app herkent dat aan het pad (servedBySk).
+SKN = 'wintercup-banenkaart'; PAGES = 'https://marechalletje-dot.github.io/Grevelingen-Wintercup'
+files = sorted(os.path.relpath(os.path.join(d, f), out).replace(os.sep, '/') for d, _, fs in os.walk(out) for f in fs)
+files = [f for f in files if f != 'index.html'] + ['index.html']   # index.html als laatste
+os.makedirs(out + 'signalk')
+_vn = re.match(r'v?(\d+)', WCV); skver = f'{_vn.group(1)}.0.0' if _vn else '0.0.0'
+skpkg = {'name': SKN, 'version': skver, 'description': 'Banenkaart Grevelingen Wintercup 2026-2027 (banen, rakken, starttimer, live instrumenten) als Signal K-webapp',
+         'keywords': ['signalk-webapp', 'signalk-category-chart-plotters'], 'homepage': PAGES + '/', 'license': 'UNLICENSED', 'private': True,
+         'signalk': {'displayName': 'Wintercup banenkaart', 'appIcon': './icon-192.png'}}
+open(out + 'signalk/package.json', 'w', encoding='utf-8').write(json.dumps(skpkg, indent=2, ensure_ascii=False) + '\n')
+open(out + 'signalk/files.txt', 'w', encoding='utf-8', newline='\n').write('\n'.join(files) + '\n')
+open(out + 'signalk/install.sh', 'w', encoding='utf-8', newline='\n').write(open(R + 'signalk/install.sh', encoding='utf-8').read().replace('__BASE__', PAGES))
 print('artifact', os.path.getsize(R + 'dist/artifact.html'))
 for f in sorted(os.listdir(out)): print(' ', f, os.path.getsize(out + f) if os.path.isfile(out + f) else '(map)')
