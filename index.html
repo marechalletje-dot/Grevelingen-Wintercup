@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl" data-build="c37a3dcd">
+<html lang="nl" data-build="a96429a6">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,7 +13,7 @@
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="preload" href="data.55e8fe2b.json" as="fetch" crossorigin>
-<link rel="preload" href="app.941249ca.js" as="script">
+<link rel="preload" href="app.79bd3aca.js" as="script">
 <title>Wintercup Banenkaart Grevelingen</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -987,12 +987,68 @@ details[open] > :not(summary):not(.inner){animation:wcFade .24s var(--ease-out)}
 .dl-card.pnl.pcol,.ug-card.pnl.pcol{padding-block:10px}
 /* laylines zijn alleen informatie: ze mogen het slepen van boei/gate niet blokkeren */
 #map .layl,#map .laylab{pointer-events:none}
-/* v70: tablet met aanraakscherm (iPad aan boord): grotere instrumenten in het GPS-vak (tabbalk/overloop: zie PR 4) */
+
+/* ======================================================================
+   v69 · iPad / tablet en aanraakschermen
+   ====================================================================== */
+/* Grid-kinderen mogen smaller worden dan hun inhoud. Zonder dit drukte de tabbalk (12 tabs, ±1150 px)
+   de hele pagina breder dan een iPad (768–1080 px): kaart en zoomknoppen vielen rechts buiten beeld. */
+.wrap > *{min-width:0}
+/* Tabbalk vanaf tabletbreedte: één regel die horizontaal scrollt (de actieve tab schuift vanzelf in beeld) */
+@media (min-width:761px){
+  nav.tabs{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-padding-inline:16px}
+  nav.tabs::-webkit-scrollbar{display:none}
+  nav.tabs button{flex:none;white-space:nowrap}
+}
+/* Kaarthoogte op de kleine viewport (Safari-werkbalk zichtbaar), zodat de onderkant niet onder de balk valt */
+@supports (height:1svh){
+  .chart svg#map{height:min(74svh,760px)}
+  body.race .chart svg#map{height:min(78svh,820px)}
+  .chartwrap.pmax svg#map{height:calc(100svh - 70px)!important}
+}
+/* iPad liggend en staand (tablet, 761–1366 px): kaart zo groot mogelijk onder de vaste tabbalk */
+@media (min-width:761px) and (max-width:1366px) and (pointer:coarse){
+  .wrap{padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+  header .logo{height:72px}
+  @supports (height:1svh){
+    .chart svg#map{height:min(calc(100svh - 120px),900px)}
+    body.race .chart svg#map{height:min(calc(100svh - 110px),960px)}
+  }
+}
+/* Aanraakscherm: knoppen minstens ±44 px (Apple HIG), geen 'plakkende' hover na een tik, geen inzoomen bij invoervelden */
+@media (min-width:761px) and (pointer:coarse){nav.tabs button{min-height:44px}}
+@media (pointer:coarse){
+  nav.tabs button{min-height:36px}
+  body.race .racebar button,.gpshud button,.gpshud select,.skbox button,.fed button{min-height:40px;min-width:40px}
+  .tools{gap:8px}
+  .tools button{width:44px;height:44px;font-size:20px}
+  .tools button.wide{width:auto;min-width:44px;padding:0 12px;font-size:14px}
+  .stylebar button{min-height:40px;padding:8px 12px}
+  .legnav button{min-height:44px;min-width:48px}
+  .chips button{min-height:42px}
+  .wind button,.areasel button{min-height:40px}
+  .pbar button{min-width:36px;min-height:36px;font-size:16px}
+  .phand{padding:8px 10px;font-size:18px}
+  .pgrip{width:28px;height:28px}
+  .sig5 button,.ugrp button{min-height:40px}
+  .wfbar .wf-row button{min-height:36px}
+  .act,label.act{min-height:44px}
+  /* iOS zoomt in op velden met tekst < 16 px */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}
+  input[type=range]{min-height:32px}
+  input[type=checkbox]{width:22px;height:22px}
+}
+@media (hover:none){
+  .chips button:hover{background:var(--chip)}
+  .chips button[aria-pressed="true"]:hover{background:var(--chipOn)}
+  .phand:hover,.pbar button:hover{background:none}
+}
+/* v70: tablet met aanraakscherm (iPad aan boord): grotere instrumenten in het GPS-vak */
 @media (min-width:761px) and (pointer:coarse){
   .gpshud{width:min(340px,calc(100% - 90px))}
   .gpshud .ins b{font-size:30px}.gpshud .ins small{font-size:11.5px}.gpshud .ins i{font-size:12.5px}.gpshud .ins .isub{font-size:13px}
   .gpshud .gr b{font-size:30px}.gpshud #gCd{font-size:44px}.gpshud .nav3 b{font-size:32px}
-  .skbox .skchk{font-size:14px;min-height:36px}.skbox .skchk input[type=checkbox]{width:22px;height:22px}
+  .skbox .skchk{font-size:14px;min-height:36px}
 }
 </style>
 </head>
@@ -1664,6 +1720,6 @@ var WC_BUILD=document.documentElement.getAttribute("data-build"),wcLast=0;
 function wcCheck(){if(location.protocol!=="https:")return;var n=Date.now();if(n-wcLast<60000)return;wcLast=n;fetch("index.html?u="+n,{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/data-build="([0-9a-f]+)"/);if(m&&m[1]!==WC_BUILD)wcBar()}).catch(function(){});if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(function(g){g&&g.update()}).catch(function(){})}
 function wcBar(){if(document.getElementById("updBar"))return;var d=document.createElement("div");d.id="updBar";d.style.cssText="position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));z-index:2000;background:#2f4060;color:#fff;border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;font:600 15px sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";d.innerHTML="<span style=\"flex:1\">Nieuwe versie beschikbaar</span><button id=\"updGo\" style=\"border:0;border-radius:7px;padding:8px 14px;font:700 15px sans-serif;background:#fff;color:#2f4060\">Bijwerken</button><button id=\"updX\" style=\"border:0;background:none;color:#fff;font-size:20px\">×</button>";document.body.appendChild(d);document.getElementById("updX").onclick=function(){d.remove()};document.getElementById("updGo").onclick=function(){d.textContent="Bijwerken…";var done=function(){location.replace(location.pathname+"?v="+Date.now())};if(!window.caches)return done();caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!=="wintercup-tiles"&&k!=="wintercup-assets"}).map(function(k){return caches.delete(k)}))}).then(done,done)}}
 addEventListener("load",function(){setTimeout(wcCheck,2500)});document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")wcCheck()});
-fetch("data.55e8fe2b.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){window.__D=j;var s=document.createElement("script");s.src="app.941249ca.js";s.onload=function(){var m=document.getElementById("bootMsg");m&&m.remove()};s.onerror=bootFail;document.body.appendChild(s)}).catch(bootFail);</script>
+fetch("data.55e8fe2b.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){window.__D=j;var s=document.createElement("script");s.src="app.79bd3aca.js";s.onload=function(){var m=document.getElementById("bootMsg");m&&m.remove()};s.onerror=bootFail;document.body.appendChild(s)}).catch(bootFail);</script>
 </body>
 </html>
